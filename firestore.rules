@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// GEÇİCİ KURALLAR: Şimdilik herkes okuyabilir ve yazabilir.
+// Admin şifresi sadece uygulama içinde kontrol ediliyor. Güvenlik
+// aşamasında Firebase Authentication eklenip yazma yetkisi kısıtlanacak.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /kayitlar/{id} {
+      allow read: if true;
+      allow write: if true;
+    }
+    match /ayarlar/{id} {
+      allow read, write: if true;
+    }
+  }
+}

@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --color-gece: #141210;
+  --color-kart: #1d1a17;
+  --color-cizgi: #2e2925;
+  --color-kagit: #f1ebe1;
+  --color-soluk: #a89f93;
+  --color-mum: #e0a45c;
+  --color-mum-koyu: #b97d3b;
+  --font-baslik: "Fraunces", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-gece);
+  color: var(--color-kagit);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+/* Form alanları için ortak görünüm */
+.alan {
+  width: 100%;
+  border-radius: 0.75rem;
+  border: 1px solid var(--color-cizgi);
+  background: #0f0d0c;
+  padding: 0.75rem 0.9rem;
+  color: var(--color-kagit);
+  font-size: 16px; /* iOS'ta yakınlaştırmayı önler */
+  outline: none;
+  transition: border-color 0.15s;
+}
+.alan:focus {
+  border-color: var(--color-mum);
+}
+.alan::placeholder {
+  color: #6f675e;
+}
