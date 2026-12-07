@@ -114,7 +114,7 @@ export default function Liste() {
             )}
           </div>
         )}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
+        <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7">
           {gorunen.map((k) => (
             <KayitKarti key={k.id} kayit={k} />
           ))}
