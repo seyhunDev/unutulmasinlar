@@ -1,9 +1,7 @@
 import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { firebaseHazir } from './firebase'
 import AdminRoute from './components/AdminRoute'
 import Yukleniyor from './components/Yukleniyor'
-import KurulumGerekli from './components/KurulumGerekli'
 import Liste from './pages/Liste'
 
 const KayitDetay = lazy(() => import('./pages/KayitDetay'))
@@ -16,12 +14,10 @@ const KayitForm = lazy(() => import('./pages/admin/KayitForm'))
 const AdminAyarlar = lazy(() => import('./pages/admin/AdminAyarlar'))
 
 export default function App() {
-  if (!firebaseHazir) return <KurulumGerekli />
-
   const korumali = (sayfa) => <AdminRoute>{sayfa}</AdminRoute>
 
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <Suspense fallback={<Yukleniyor tamEkran />}>
         <Routes>
           <Route path="/" element={<Liste />} />

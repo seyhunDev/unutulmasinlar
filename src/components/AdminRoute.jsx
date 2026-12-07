@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
-import { cikisYap, oturumuDinle, yerelOturum } from '../lib/yetki'
+import { oturumuDinle, yerelOturum } from '../lib/yetki'
 import Yukleniyor from './Yukleniyor'
 
 // Admin sayfalarını korur. Firestore'daki şifre sürümünü canlı dinler:
@@ -15,7 +15,8 @@ export default function AdminRoute({ children }) {
       if (gecerli) {
         setDurum('tamam')
       } else {
-        cikisYap()
+        // Eski oturum bilgisi silinmez (aynı tarayıcının diğer sekmelerini etkilemesin);
+        // geçersiz olduğu için zaten bir işe yaramaz.
         setDurum('atildi')
       }
     })

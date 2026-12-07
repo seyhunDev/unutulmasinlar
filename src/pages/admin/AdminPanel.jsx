@@ -1,15 +1,53 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Pencil, Trash2, EyeOff, Eye } from 'lucide-react'
-import { kayitlariDinle, kayitSil, tarihYaz, yayinDurumuDegistir } from '../../lib/kayitlar'
+import { Plus, Pencil, Trash2, EyeOff, Eye, Download, Upload, RotateCcw } from 'lucide-react'
+import {
+  disaAktar,
+  iceAktar,
+  kayitlariDinle,
+  kayitSil,
+  tarihYaz,
+  yayinDurumuDegistir,
+  yereliTemizle,
+  yerelKayitVar,
+} from '../../lib/kayitlar'
 import AdminUst from '../../components/AdminUst'
 import Yukleniyor from '../../components/Yukleniyor'
 
 export default function AdminPanel() {
   const [kayitlar, setKayitlar] = useState(null)
   const [hata, setHata] = useState('')
+  const [yerel, setYerel] = useState(yerelKayitVar())
+  const dosyaGirdisi = useRef(null)
 
-  useEffect(() => kayitlariDinle(setKayitlar, (e) => setHata(e.message)), [])
+  useEffect(
+    () =>
+      kayitlariDinle(
+        (l) => {
+          setKayitlar(l)
+          setYerel(yerelKayitVar())
+        },
+        (e) => setHata(e.message),
+      ),
+    [],
+  )
+
+  const dosyaSecildi = async (e) => {
+    const dosya = e.target.files?.[0]
+    e.target.value = ''
+    if (!dosya) return
+    try {
+      const adet = await iceAktar(dosya)
+      window.alert(`${adet} kayıt bu cihaza yüklendi.`)
+    } catch (err) {
+      window.alert('Dosya okunamadı: ' + err.message)
+    }
+  }
+
+  const yayindakineDon = () => {
+    if (!window.confirm('Bu cihazdaki yayınlanmamış değişiklikler silinip yayındaki liste yüklensin mi?')) return
+    yereliTemizle()
+  }
 
   const sil = async (k) => {
     if (!window.confirm(`"${k.baslik}" kaydı silinsin mi? Bu işlem geri alınamaz.`)) return
@@ -32,6 +70,37 @@ export default function AdminPanel() {
             <Plus size={18} /> Yeni kayıt
           </Link>
         </div>
+
+        <section className="mb-6 rounded-2xl border border-cizgi bg-kart p-4 text-sm">
+          {yerel ? (
+            <p className="text-mum">
+              Bu cihazda yayınlanmamış değişiklikler var. Herkesin görmesi için "kayitlar.json indir" ile dosyayı
+              indirip GitHub'daki <code>public/kayitlar.json</code> dosyasının yerine yükle.
+            </p>
+          ) : (
+            <p className="text-soluk">Liste yayındakiyle aynı. Değişiklikler önce bu cihazda tutulur.</p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button onClick={disaAktar} className="inline-flex items-center gap-1.5 rounded-lg border border-cizgi px-3 py-2 hover:border-mum">
+              <Download size={16} /> kayitlar.json indir
+            </button>
+            <button
+              onClick={() => dosyaGirdisi.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-cizgi px-3 py-2 hover:border-mum"
+            >
+              <Upload size={16} /> Dosyadan yükle
+            </button>
+            {yerel && (
+              <button
+                onClick={yayindakineDon}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-cizgi px-3 py-2 text-soluk hover:border-red-400 hover:text-red-400"
+              >
+                <RotateCcw size={16} /> Yayındakine dön
+              </button>
+            )}
+          </div>
+          <input ref={dosyaGirdisi} type="file" accept="application/json,.json" className="hidden" onChange={dosyaSecildi} />
+        </section>
 
         {hata && <p className="text-red-400">{hata}</p>}
         {!hata && kayitlar === null && <Yukleniyor />}

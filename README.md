@@ -6,63 +6,50 @@ haber linki, fotoğraf ve kişinin yüzü bulunur.
 - **Ziyaretçi tarafı:** `/` (liste) ve `/k/:id` (tek kayıt, paylaşılabilir link)
 - **Yönetim tarafı:** `/admin` (şifreyle girilir, ilk şifre `123456`)
 
-Teknoloji: React 19 + Vite + Tailwind CSS 4 + Firebase Firestore. Netlify'da yayınlanır.
+Teknoloji: React 19 + Vite + Tailwind CSS 4. **Şimdilik veritabanı yok**: veriler tarayıcıda ve repodaki
+`public/kayitlar.json` dosyasında tutulur. Site GitHub Pages'te yayınlanır. Firebase'e geçiş ve yapay zeka sonra eklenecek.
 
-## Admin şifre sistemi
+## Veriler şimdilik nasıl tutuluyor?
 
-- Şifrenin özeti (SHA-256) Firestore'da `ayarlar/admin` belgesinde, bir **sürüm** numarasıyla tutulur.
-  Belge yoksa ilk girişte `123456` ile otomatik oluşturulur.
-- Giriş yapılan cihaz hatırlanır (localStorage). Admin sayfaları bu belgeyi canlı dinler.
-- **Ayarlar > Şifreyi değiştir** yapılınca sürüm artar: diğer tüm cihazlar anında çıkış yapar.
-- **Tüm oturumları kapat** şifreyi değiştirmeden her cihazı (bu cihaz dahil) çıkarır.
-- Şifreyi unutursan: Firebase Console > Firestore > `ayarlar` > `admin` belgesini sil. Şifre `123456`'ya döner.
+- Ziyaretçiler `public/kayitlar.json` dosyasındaki kayıtları görür.
+- Admin'in eklediği, düzenlediği ya da sildiği kayıtlar önce **o cihazın tarayıcısında** (localStorage) tutulur.
+  O cihazda site bu yerel listeyi gösterir.
+- Herkesin görmesi için: Admin paneli > **kayitlar.json indir** > GitHub'da `public/kayitlar.json` dosyasını aç >
+  dosyayı indirdiğinle değiştir (Add file > Upload files ile aynı adla `public/` klasörüne yükle) > Commit.
+  Birkaç dakika içinde site güncellenir.
+- Başka cihazdan devam etmek için **Dosyadan yükle** ile aynı JSON dosyası yüklenebilir.
+- Resimler küçültülüp kaydın içine yazılır. Tarayıcı hafızası ~5 MB olduğundan yaklaşık 20-30 resimli kayıt sığar.
 
-> ⚠️ Bu geçici bir sistemdir. Firestore kuralları şu an herkese yazma izni veriyor. Güvenlik aşamasında
-> Firebase Authentication eklenip yazma yetkisi sadece admine verilecek.
+## Admin şifresi (şimdilik)
 
-## Resimler
+- İlk şifre `123456`. Giriş yapılan cihaz hatırlanır.
+- Şifre şimdilik **cihaza özeldir** (sunucu olmadığı için). Ayarlardan değiştirilebilir;
+  "Tüm oturumları kapat" bu tarayıcıdaki oturumları kapatır.
+- Firebase'e geçince şifre tek yerde tutulacak ve değişince tüm cihazlar otomatik çıkış yapacak
+  (kodu hazır: `src/lib/firebase-surumu/`).
 
-Resimler tarayıcıda küçültülüp (fotoğraf ~1200px, yüz 400px kare) doğrudan Firestore belgesine kaydedilir.
-Böylece ücretli Blaze plan isteyen Firebase Storage'a gerek kalmaz. İstenirse resim yerine bir resim linki de
-yapıştırılabilir. Kayıt sayısı çok artarsa Storage'a geçmek mantıklı olur.
+> ⚠️ Bu geçici bir sistemdir; şifre sadece arayüzü kapatır, gerçek güvenlik değildir.
 
-## Kurulum
+## GitHub Pages'te yayınlama
 
-### 1. Firebase projesi
+`main` dalına her gönderimde `.github/workflows/pages.yml` siteyi derleyip yayınlar. Bir kere şunu yap:
 
-1. <https://console.firebase.google.com> > **Proje ekle** > ad: `unutulmasinlar` (Analytics gerekmez).
-2. Sol menü **Build > Firestore Database > Create database** > konum `eur3 (europe-west)` > **production mode**.
-3. **Rules** sekmesine bu repodaki `firestore.rules` dosyasının içeriğini yapıştır > **Publish**.
-4. Proje ayarları (dişli) > **Genel** > en altta **Uygulamalarınız** > web simgesi `</>` > ad ver > kaydet.
-   Gösterilen `firebaseConfig` değerlerini bir kenara kopyala.
+1. Repo **public** olmalı (gizli repoda Pages ücretli GitHub planı ister):
+   Settings > General > en alt "Danger Zone" > Change visibility > Public.
+2. Settings > **Pages** > Build and deployment > Source: **GitHub Actions**.
+3. Actions sekmesinde "GitHub Pages" işini **Run workflow** ile bir kez çalıştır.
+4. Adres: `https://seyhundev.github.io/unutulmasinlar/` — admin: `.../unutulmasinlar/admin`
 
-### 2. Yerelde çalıştırma
+## Yerelde çalıştırma
 
 ```bash
 npm install
-cp .env.example .env    # içini firebaseConfig değerleriyle doldur
 npm run dev
 ```
 
-### 3. Netlify
+## Sonra: Firebase'e geçiş
 
-1. Netlify > **Add new site > Import an existing project > GitHub** > `unutulmasinlar` reposunu seç.
-   Build ayarları `netlify.toml`'dan otomatik gelir (`npm run build`, `dist`).
-2. **Site configuration > Environment variables** bölümüne şunları ekle (firebaseConfig'teki karşılıkları):
-
-   | Değişken | firebaseConfig alanı |
-   |---|---|
-   | `VITE_FIREBASE_API_KEY` | `apiKey` |
-   | `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
-   | `VITE_FIREBASE_PROJECT_ID` | `projectId` |
-   | `VITE_FIREBASE_STORAGE_BUCKET` | `storageBucket` |
-   | `VITE_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
-   | `VITE_FIREBASE_APP_ID` | `appId` |
-
-3. **Deploys > Trigger deploy > Deploy site.** (Değişkenleri ekledikten sonra yeniden deploy şart.)
-4. Siteye girip `/admin` adresinden `123456` ile giriş yap ve **hemen şifreyi değiştir**.
-
-## Yerel test (emülatör)
-
-Gerçek veritabanına dokunmadan denemek için `.env.local` içine `VITE_FIREBASE_EMULATOR=true` yaz ve
-`npx firebase-tools emulators:start --only firestore` çalıştır (Java gerekir).
+1. `src/lib/firebase-surumu/` içindeki `kayitlar.js`, `yetki.js`, `firebase.js` dosyalarını `src/lib/` altına al
+   (aynı adlı yerel sürümlerin yerine). Fonksiyon adları aynı olduğu için sayfalar değişmez.
+2. `npm install` (firebase paketi zaten kurulu), `.env.example`'daki `VITE_FIREBASE_*` değerlerini gir.
+3. Firestore'u aç ve `firestore.rules` kurallarını yayınla. Mevcut kayıtları `kayitlar.json`'dan aktar.

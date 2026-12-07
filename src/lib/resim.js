@@ -1,8 +1,7 @@
 // Seçilen resmi tarayıcıda küçültüp sıkıştırır ve metin (data URL) olarak döner.
-// Böylece resimler Firestore'a doğrudan kaydedilir; Firebase Storage
-// (ücretli Blaze plan ister) gerekmez. Bir kayıt belgesi 1 MB'ı geçemez,
-// bu yüzden fotoğraf ~1200px, yüz ~400px'e indirilir.
-export async function resmiKucult(dosya, { enFazla = 1200, kalite = 0.78, kare = false } = {}) {
+// Resimler kaydın içinde saklanır (şimdilik tarayıcıda, ileride Firestore'da).
+// Tarayıcı hafızası ~5 MB olduğu için fotoğraf ~1000px, yüz 400px'e indirilir.
+export async function resmiKucult(dosya, { enFazla = 1000, kalite = 0.72, kare = false } = {}) {
   const url = URL.createObjectURL(dosya)
   try {
     const img = await new Promise((coz, reddet) => {

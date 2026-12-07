@@ -1,33 +1,84 @@
-// "kayitlar" koleksiyonu için okuma / yazma işlemleri
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  updateDoc,
-} from 'firebase/firestore'
-import { db } from '../firebase'
+// Kayıtlar: ŞİMDİLİK YEREL SÜRÜM (Firebase yok).
+//
+// - Ziyaretçiler, sitede yayınlanan `public/kayitlar.json` dosyasını görür.
+// - Admin'in eklediği/düzenlediği kayıtlar önce bu tarayıcıda (localStorage) tutulur.
+//   Bu cihazda yerel kayıt varsa site onları gösterir.
+// - Admin "Dışa aktar" ile JSON dosyasını indirip repodaki `public/kayitlar.json`
+//   yerine koyunca kayıtlar herkese yayınlanır.
+//
+// Firebase'e geçerken: src/lib/firebase-surumu/kayitlar.js bu dosyanın yerine konur
+// (dışa açılan fonksiyonlar aynıdır).
 
-const KOLEKSIYON = 'kayitlar'
+const ANAHTAR = 'unutulmasinlar_kayitlar'
+const OLAY = 'unutulmasinlar:kayitlar'
+const YAYIN_DOSYASI = `${import.meta.env.BASE_URL}kayitlar.json`
 
-// Tüm kayıtları canlı dinler (yeniden eskiye). Geri dönüş: dinlemeyi bırakan fonksiyon
+let onbellek = null // son okunan liste
+
+function yereldenOku() {
+  try {
+    const ham = localStorage.getItem(ANAHTAR)
+    return ham ? JSON.parse(ham) : null
+  } catch {
+    return null
+  }
+}
+
+async function yayindanOku() {
+  try {
+    const cevap = await fetch(YAYIN_DOSYASI, { cache: 'no-cache' })
+    if (!cevap.ok) return []
+    const veri = await cevap.json()
+    return Array.isArray(veri) ? veri : veri.kayitlar || []
+  } catch {
+    return []
+  }
+}
+
+const sirala = (liste) => [...liste].sort((a, b) => (b.olusturma || 0) - (a.olusturma || 0))
+
+async function hepsiniGetir() {
+  const yerel = yereldenOku()
+  onbellek = sirala(yerel ?? (await yayindanOku()))
+  return onbellek
+}
+
+function kaydet(liste) {
+  try {
+    localStorage.setItem(ANAHTAR, JSON.stringify(liste))
+  } catch {
+    throw new Error('Tarayıcı hafızası doldu. Daha küçük resim seçin ya da bazı kayıtları silin.')
+  }
+  onbellek = sirala(liste)
+  window.dispatchEvent(new Event(OLAY))
+}
+
+// Değiştirmeden önce: bu cihazda yerel liste yoksa yayındaki listeden başla
+async function duzenlenecekListe() {
+  return yereldenOku() ?? (await yayindanOku())
+}
+
+// Tüm kayıtları dinler (yeniden eskiye). Geri dönüş: dinlemeyi bırakan fonksiyon
 export function kayitlariDinle(geriCagir, hataCagir) {
-  const q = query(collection(db, KOLEKSIYON), orderBy('olusturma', 'desc'))
-  return onSnapshot(
-    q,
-    (snap) => geriCagir(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
-    (hata) => hataCagir?.(hata),
-  )
+  let bitti = false
+  const yenile = () =>
+    hepsiniGetir()
+      .then((l) => !bitti && geriCagir(l))
+      .catch((e) => !bitti && hataCagir?.(e))
+  const depoOlayi = (e) => (e.key === null || e.key === ANAHTAR) && yenile()
+  yenile()
+  window.addEventListener(OLAY, yenile)
+  window.addEventListener('storage', depoOlayi) // diğer sekmeler
+  return () => {
+    bitti = true
+    window.removeEventListener(OLAY, yenile)
+    window.removeEventListener('storage', depoOlayi)
+  }
 }
 
 export async function kayitGetir(id) {
-  const snap = await getDoc(doc(db, KOLEKSIYON, id))
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null
+  const liste = onbellek ?? (await hepsiniGetir())
+  return liste.find((k) => k.id === id) ?? null
 }
 
 function temizle(veri) {
@@ -43,24 +94,66 @@ function temizle(veri) {
   }
 }
 
-export function kayitEkle(veri) {
-  return addDoc(collection(db, KOLEKSIYON), {
-    ...temizle(veri),
-    olusturma: serverTimestamp(),
-    guncelleme: serverTimestamp(),
-  })
+const yeniId = () =>
+  globalThis.crypto?.randomUUID?.().slice(0, 12) ?? Math.random().toString(36).slice(2, 14)
+
+export async function kayitEkle(veri) {
+  const liste = await duzenlenecekListe()
+  const simdi = Date.now()
+  const kayit = { id: yeniId(), ...temizle(veri), olusturma: simdi, guncelleme: simdi }
+  kaydet([kayit, ...liste])
+  return kayit
 }
 
-export function kayitGuncelle(id, veri) {
-  return updateDoc(doc(db, KOLEKSIYON, id), { ...temizle(veri), guncelleme: serverTimestamp() })
+async function degistir(id, fn) {
+  const liste = await duzenlenecekListe()
+  kaydet(liste.map((k) => (k.id === id ? { ...k, ...fn(k), guncelleme: Date.now() } : k)))
 }
 
-export function yayinDurumuDegistir(id, yayinda) {
-  return updateDoc(doc(db, KOLEKSIYON, id), { yayinda, guncelleme: serverTimestamp() })
+export const kayitGuncelle = (id, veri) => degistir(id, () => temizle(veri))
+export const yayinDurumuDegistir = (id, yayinda) => degistir(id, () => ({ yayinda }))
+
+export async function kayitSil(id) {
+  const liste = await duzenlenecekListe()
+  kaydet(liste.filter((k) => k.id !== id))
 }
 
-export function kayitSil(id) {
-  return deleteDoc(doc(db, KOLEKSIYON, id))
+// ---- Yerel sürüme özel: dışa/içe aktarma ----
+
+// Bu cihazda yayına gönderilmemiş yerel kayıt var mı?
+export const yerelKayitVar = () => yereldenOku() !== null
+
+// Listeyi kayitlar.json olarak indirir
+export async function disaAktar() {
+  const liste = onbellek ?? (await hepsiniGetir())
+  const blob = new Blob([JSON.stringify(liste, null, 2)], { type: 'application/json' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = 'kayitlar.json'
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+
+// Seçilen JSON dosyasını bu cihazın listesi yapar
+export async function iceAktar(dosya) {
+  const veri = JSON.parse(await dosya.text())
+  const liste = Array.isArray(veri) ? veri : veri.kayitlar
+  if (!Array.isArray(liste)) throw new Error('Dosya geçerli bir kayıt listesi değil.')
+  kaydet(liste.filter((k) => k && k.id && k.baslik))
+  return liste.length
+}
+
+// Yerel değişiklikleri siler, yayındaki listeye döner
+export function yereliTemizle() {
+  try {
+    localStorage.removeItem(ANAHTAR)
+  } catch {
+    /* yok say */
+  }
+  onbellek = null
+  window.dispatchEvent(new Event(OLAY))
 }
 
 // "2025-03-14" → "14 Mart 2025"

@@ -22,7 +22,7 @@ export default function AdminAyarlar() {
       setEski('')
       setYeni('')
       setTekrar('')
-      setMesaj({ yazi: 'Şifre değişti. Diğer tüm cihazlarda oturum kapatıldı; bu cihaz açık kaldı.' })
+      setMesaj({ yazi: 'Şifre değişti.' })
     } catch (err) {
       setMesaj({ hata: true, yazi: err.message })
     } finally {
@@ -31,7 +31,7 @@ export default function AdminAyarlar() {
   }
 
   const hepsiniKapat = async () => {
-    if (!window.confirm('Bu cihaz dahil tüm cihazlarda oturum kapatılsın mı?')) return
+    if (!window.confirm('Tüm oturumlar kapatılsın mı?')) return
     await tumOturumlariKapat()
     navigate('/admin/giris?neden=degisti', { replace: true })
   }
@@ -42,7 +42,7 @@ export default function AdminAyarlar() {
       <main className="mx-auto flex max-w-md flex-col gap-8 px-4 py-6">
         <section>
           <h1 className="font-baslik text-2xl">Şifreyi değiştir</h1>
-          <p className="mt-1 text-sm text-soluk">Şifre değişince diğer tüm cihazlar otomatik çıkış yapar.</p>
+          <p className="mt-1 text-sm text-soluk">Şimdilik şifre bu cihazda tutulur; değişince bu tarayıcının diğer sekmeleri çıkış yapar. Firebase'e geçince tüm cihazlarda geçerli olacak.</p>
           <form onSubmit={degistir} className="mt-5 flex flex-col gap-3">
             <input
               type="password"
@@ -80,8 +80,8 @@ export default function AdminAyarlar() {
         </section>
 
         <section className="rounded-2xl border border-cizgi p-5">
-          <h2 className="font-medium">Tüm cihazlardan çıkış</h2>
-          <p className="mt-1 text-sm text-soluk">Şifreyi değiştirmeden, bu cihaz dahil her yerde oturumu kapatır.</p>
+          <h2 className="font-medium">Tüm oturumları kapat</h2>
+          <p className="mt-1 text-sm text-soluk">Şifreyi değiştirmeden bu tarayıcıdaki tüm admin oturumlarını kapatır.</p>
           <button
             onClick={hepsiniKapat}
             className="mt-4 rounded-xl border border-cizgi px-4 py-2.5 text-sm hover:border-red-400 hover:text-red-400"

@@ -1,15 +1,30 @@
-// Basit admin şifre sistemi (geçici; güvenlik daha sonra güçlendirilecek).
+// Basit admin şifre sistemi: ŞİMDİLİK YEREL SÜRÜM (Firebase yok).
 //
-// Firestore'da "ayarlar/admin" belgesi tutulur: { sifreHash, surum }
-// - Giriş yapınca bu cihaza { sifreHash, surum } kaydedilir ve cihaz hatırlanır.
-// - Şifre değişirse ya da "tüm cihazlardan çıkış" yapılırsa sürüm artar;
-//   kayıtlı sürümü tutmayan tüm cihazlar otomatik çıkış yapar.
-import { doc, getDoc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore'
-import { db } from '../firebase'
+// Şifre özeti ve sürüm numarası bu tarayıcıda tutulur: { sifreHash, surum }.
+// Giriş yapınca cihaz hatırlanır. Şifre değişirse ya da "tüm oturumları kapat"
+// yapılırsa sürüm artar ve bu tarayıcının diğer sekmeleri anında çıkış yapar.
+// Not: Veri sunucuda olmadığı için şifre cihaza özeldir; her cihazda ilk şifre 123456'dır.
+// Firebase'e geçince src/lib/firebase-surumu/yetki.js ile tüm cihazlar birlikte çalışır.
 
 export const VARSAYILAN_SIFRE = '123456'
-const YEREL_ANAHTAR = 'unutulmasinlar_admin'
-const ayarRef = () => doc(db, 'ayarlar', 'admin')
+const AYAR_ANAHTARI = 'unutulmasinlar_ayar'
+const OTURUM_ANAHTARI = 'unutulmasinlar_admin'
+const OLAY = 'unutulmasinlar:ayar'
+
+const oku = (anahtar) => {
+  try {
+    return JSON.parse(localStorage.getItem(anahtar) || 'null')
+  } catch {
+    return null
+  }
+}
+const yaz = (anahtar, deger) => {
+  try {
+    localStorage.setItem(anahtar, JSON.stringify(deger))
+  } catch {
+    /* gizli sekme vb. */
+  }
+}
 
 export async function sifreHashle(sifre) {
   const veri = new TextEncoder().encode(`unutulmasinlar:${sifre}`)
@@ -17,34 +32,26 @@ export async function sifreHashle(sifre) {
   return [...new Uint8Array(ozet)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-// Belge yoksa (ilk kurulum) varsayılan şifreyle oluşturur
 async function ayarlariGetir() {
-  const snap = await getDoc(ayarRef())
-  if (snap.exists()) return snap.data()
-  const ilk = { sifreHash: await sifreHashle(VARSAYILAN_SIFRE), surum: 1, guncelleme: serverTimestamp() }
-  await setDoc(ayarRef(), ilk)
+  const ayar = oku(AYAR_ANAHTARI)
+  if (ayar) return ayar
+  const ilk = { sifreHash: await sifreHashle(VARSAYILAN_SIFRE), surum: 1 }
+  yaz(AYAR_ANAHTARI, ilk)
   return ilk
 }
 
-export function yerelOturum() {
-  try {
-    return JSON.parse(localStorage.getItem(YEREL_ANAHTAR) || 'null')
-  } catch {
-    return null
-  }
+function ayarKaydet(ayar) {
+  yaz(AYAR_ANAHTARI, ayar)
+  window.dispatchEvent(new Event(OLAY))
 }
 
-function yerelKaydet(ayar) {
-  try {
-    localStorage.setItem(YEREL_ANAHTAR, JSON.stringify({ sifreHash: ayar.sifreHash, surum: ayar.surum }))
-  } catch {
-    /* gizli sekme vb. */
-  }
-}
+export const yerelOturum = () => oku(OTURUM_ANAHTARI)
+
+const oturumKaydet = (ayar) => yaz(OTURUM_ANAHTARI, { sifreHash: ayar.sifreHash, surum: ayar.surum })
 
 export function cikisYap() {
   try {
-    localStorage.removeItem(YEREL_ANAHTAR)
+    localStorage.removeItem(OTURUM_ANAHTARI)
   } catch {
     /* yok say */
   }
@@ -57,36 +64,41 @@ export function oturumGecerli(ayar) {
 
 export async function girisYap(sifre) {
   const ayar = await ayarlariGetir()
-  const hash = await sifreHashle(sifre)
-  if (hash !== ayar.sifreHash) return false
-  yerelKaydet(ayar)
+  if ((await sifreHashle(sifre)) !== ayar.sifreHash) return false
+  oturumKaydet(ayar)
   return true
 }
 
-// Ayar belgesini canlı dinler; geriCagir(gecerliMi) ile haber verir
+// Ayarları dinler; geriCagir(gecerliMi) ile haber verir
 export function oturumuDinle(geriCagir) {
-  return onSnapshot(
-    ayarRef(),
-    (snap) => geriCagir(snap.exists() && oturumGecerli(snap.data())),
-    () => geriCagir(false),
-  )
+  const kontrol = () => ayarlariGetir().then((a) => geriCagir(oturumGecerli(a)))
+  // Diğer sekmede iki anahtar art arda yazılır; ikisi de gelsin diye biraz bekle
+  let zamanlayici
+  const depoOlayi = (e) => {
+    if (![null, AYAR_ANAHTARI, OTURUM_ANAHTARI].includes(e.key)) return
+    clearTimeout(zamanlayici)
+    zamanlayici = setTimeout(kontrol, 150)
+  }
+  kontrol()
+  window.addEventListener(OLAY, kontrol)
+  window.addEventListener('storage', depoOlayi)
+  return () => {
+    clearTimeout(zamanlayici)
+    window.removeEventListener(OLAY, kontrol)
+    window.removeEventListener('storage', depoOlayi)
+  }
 }
 
-// Şifre değişince sürüm artar: diğer tüm cihazlar çıkış yapar, bu cihaz açık kalır
 export async function sifreDegistir(eskiSifre, yeniSifre) {
   const ayar = await ayarlariGetir()
-  if ((await sifreHashle(eskiSifre)) !== ayar.sifreHash) {
-    throw new Error('Mevcut şifre yanlış.')
-  }
+  if ((await sifreHashle(eskiSifre)) !== ayar.sifreHash) throw new Error('Mevcut şifre yanlış.')
   const yeni = { sifreHash: await sifreHashle(yeniSifre), surum: (ayar.surum || 1) + 1 }
-  // Önce bu cihazı kaydet ki dinleyici kendi cihazımızı da atmasın
-  yerelKaydet(yeni)
-  await setDoc(ayarRef(), { ...yeni, guncelleme: serverTimestamp() })
+  oturumKaydet(yeni)
+  ayarKaydet(yeni)
 }
 
-// Şifreyi değiştirmeden bu cihaz dahil her yerden çıkış yaptırır
 export async function tumOturumlariKapat() {
   const ayar = await ayarlariGetir()
-  await setDoc(ayarRef(), { sifreHash: ayar.sifreHash, surum: (ayar.surum || 1) + 1, guncelleme: serverTimestamp() })
   cikisYap()
+  ayarKaydet({ ...ayar, surum: (ayar.surum || 1) + 1 })
 }
