@@ -1,6 +1,6 @@
 // Kayıtlar: ŞİMDİLİK YEREL SÜRÜM (Firebase yok).
 //
-// - Ziyaretçiler, sitede yayınlanan `public/kayitlar.json` dosyasını görür.
+// - Yayındaki `public/kayitlar.json` ŞİFRELİDİR (bkz. kilit.js); sadece şifreyi bilen açar.
 // - Admin'in eklediği/düzenlediği kayıtlar önce bu tarayıcıda (localStorage) tutulur.
 //   Bu cihazda yerel kayıt varsa site onları gösterir.
 // - Admin "Dışa aktar" ile JSON dosyasını indirip repodaki `public/kayitlar.json`
@@ -11,6 +11,8 @@
 
 const ANAHTAR = 'unutulmasinlar_kayitlar'
 const OLAY = 'unutulmasinlar:kayitlar'
+import { coz, kayitliKilit, sifreliMi, sifrele } from './kilit'
+
 const YAYIN_DOSYASI = `${import.meta.env.BASE_URL}kayitlar.json`
 
 let onbellek = null // son okunan liste
@@ -24,15 +26,19 @@ function yereldenOku() {
   }
 }
 
+// Yayındaki dosyanın ham hali (şifreli zarf)
+export async function yayindakiZarf() {
+  const cevap = await fetch(YAYIN_DOSYASI, { cache: 'no-cache' })
+  if (!cevap.ok) throw new Error('Kayıt dosyası bulunamadı.')
+  return cevap.json()
+}
+
 async function yayindanOku() {
-  try {
-    const cevap = await fetch(YAYIN_DOSYASI, { cache: 'no-cache' })
-    if (!cevap.ok) return []
-    const veri = await cevap.json()
-    return Array.isArray(veri) ? veri : veri.kayitlar || []
-  } catch {
-    return []
-  }
+  const zarf = await yayindakiZarf()
+  if (!sifreliMi(zarf)) return Array.isArray(zarf) ? zarf : []
+  const kilit = await kayitliKilit()
+  if (!kilit) throw new Error('Kilitli')
+  return coz(zarf, kilit.anahtar)
 }
 
 const sirala = (liste) => [...liste].sort((a, b) => (b.olusturma || 0) - (a.olusturma || 0))
@@ -123,10 +129,12 @@ export async function kayitSil(id) {
 // Bu cihazda yayına gönderilmemiş yerel kayıt var mı?
 export const yerelKayitVar = () => yereldenOku() !== null
 
-// Listeyi kayitlar.json olarak indirir
+// Listeyi bu cihazın şifresiyle şifreleyip kayitlar.json olarak indirir
 export async function disaAktar() {
   const liste = onbellek ?? (await hepsiniGetir())
-  const blob = new Blob([JSON.stringify(liste, null, 2)], { type: 'application/json' })
+  const kilit = await kayitliKilit()
+  if (!kilit) throw new Error('Kilit bulunamadı, tekrar giriş yapın.')
+  const blob = new Blob([JSON.stringify(await sifrele(liste, kilit))], { type: 'application/json' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
   a.download = 'kayitlar.json'
@@ -138,7 +146,15 @@ export async function disaAktar() {
 
 // Seçilen JSON dosyasını bu cihazın listesi yapar
 export async function iceAktar(dosya) {
-  const veri = JSON.parse(await dosya.text())
+  let veri = JSON.parse(await dosya.text())
+  if (sifreliMi(veri)) {
+    const kilit = await kayitliKilit()
+    try {
+      veri = await coz(veri, kilit.anahtar)
+    } catch {
+      throw new Error('Bu dosya başka bir şifreyle kilitlenmiş.')
+    }
+  }
   const liste = Array.isArray(veri) ? veri : veri.kayitlar
   if (!Array.isArray(liste)) throw new Error('Dosya geçerli bir kayıt listesi değil.')
   kaydet(liste.filter((k) => k && k.id && k.baslik))
@@ -172,3 +188,26 @@ export function siteAdi(link) {
     return ''
   }
 }
+
+// Şifre değişince: önce mevcut liste bu cihaza alınır (yayındaki dosya eski şifreyle kalır),
+// sonra yeni anahtar kaydedilir. "kayitlar.json indir" + yükleme ile yeni şifre yayına geçer.
+export async function sifreyiDegistir(yeniSifre) {
+  const liste = await hepsiniGetir()
+  const { sifreDegistir } = await import('./kilit')
+  await sifreDegistir(yeniSifre)
+  kaydet(liste)
+}
+
+// Kilit ekranı için: bu cihazdaki anahtar geçerli mi?
+export async function kilitGecerli() {
+  try {
+    if (yerelKayitVar()) return true
+    await yayindanOku()
+    return true
+  } catch {
+    return false
+  }
+}
+
+// Açıklamanın sonundaki "Fotoğraf: ..." kaynak satırını ayıklar (kaynak ayrıca gösteriliyor)
+export const kisaAciklama = (a = '') => a.split(/\n\s*\nFotoğraf:/)[0].trim()

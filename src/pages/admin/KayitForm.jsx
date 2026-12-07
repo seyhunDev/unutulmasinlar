@@ -56,7 +56,7 @@ export default function KayitForm() {
         <Link to="/admin" className="inline-flex items-center gap-1.5 text-sm text-soluk hover:text-kagit">
           <ArrowLeft size={16} /> Kayıtlar
         </Link>
-        <h1 className="mt-3 font-baslik text-2xl">{id ? 'Kaydı düzenle' : 'Yeni kayıt'}</h1>
+        <h1 className="mt-3 font-baslik text-2xl font-semibold tracking-tight">{id ? 'Kaydı düzenle' : 'Yeni kayıt'}</h1>
 
         <form onSubmit={kaydet} className="mt-6 flex flex-col gap-6">
           <Alan etiket="Başlık *" not="Neden unutulmamalı? Kısa ve net bir başlık.">
@@ -68,7 +68,7 @@ export default function KayitForm() {
               <input value={form.kisiAdi} onChange={girdi('kisiAdi')} className="alan" maxLength={80} />
             </Alan>
             <Alan etiket="Olay tarihi" not="İsteğe bağlı">
-              <input type="date" value={form.tarih} onChange={girdi('tarih')} className="alan [color-scheme:dark]" />
+              <input type="date" value={form.tarih} onChange={girdi('tarih')} className="alan" />
             </Alan>
           </div>
 
@@ -118,13 +118,13 @@ export default function KayitForm() {
             Sitede göster (işaretli değilse sadece admin görür)
           </label>
 
-          {hata && <p className="text-sm text-red-400">{hata}</p>}
+          {hata && <p className="text-sm text-mum">{hata}</p>}
 
           <div className="sticky bottom-0 -mx-4 flex gap-3 border-t border-cizgi bg-gece/95 px-4 py-4 backdrop-blur">
             <button
               type="submit"
               disabled={kaydediliyor}
-              className="flex-1 rounded-xl bg-mum py-3 font-semibold text-gece hover:bg-mum-koyu disabled:opacity-50 sm:flex-none sm:px-8"
+              className="flex-1 rounded-xl bg-kagit py-3 font-semibold text-gece hover:opacity-90 disabled:opacity-50 sm:flex-none sm:px-8"
             >
               {kaydediliyor ? 'Kaydediliyor…' : 'Kaydet'}
             </button>

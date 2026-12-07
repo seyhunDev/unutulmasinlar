@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ExternalLink, Share2, Check } from 'lucide-react'
-import { kayitGetir, siteAdi, tarihYaz } from '../lib/kayitlar'
+import { ArrowLeft, ArrowUpRight, Share2, Check, Pencil } from 'lucide-react'
+import { kayitGetir, kisaAciklama, siteAdi, tarihYaz } from '../lib/kayitlar'
+import UstCubuk from '../components/UstCubuk'
 import Yukleniyor from '../components/Yukleniyor'
 
 export default function KayitDetay() {
@@ -12,7 +13,7 @@ export default function KayitDetay() {
   useEffect(() => {
     let iptal = false
     kayitGetir(id)
-      .then((k) => !iptal && setKayit(k && k.yayinda !== false ? k : null))
+      .then((k) => !iptal && setKayit(k))
       .catch(() => !iptal && setKayit(null))
     return () => {
       iptal = true
@@ -20,7 +21,7 @@ export default function KayitDetay() {
   }, [id])
 
   useEffect(() => {
-    if (kayit?.baslik) document.title = `${kayit.baslik} · Unutulmasınlar`
+    if (kayit?.baslik) document.title = `${kayit.kisiAdi || kayit.baslik} · Unutulmasınlar`
     return () => {
       document.title = 'Unutulmasınlar'
     }
@@ -30,9 +31,9 @@ export default function KayitDetay() {
     const url = window.location.href
     if (navigator.share) {
       try {
-        await navigator.share({ title: kayit.baslik, text: 'Unutulmasınlar', url })
+        await navigator.share({ title: kayit.baslik, url })
       } catch {
-        /* kullanıcı vazgeçti */
+        /* vazgeçildi */
       }
       return
     }
@@ -43,75 +44,96 @@ export default function KayitDetay() {
 
   if (kayit === undefined) return <Yukleniyor tamEkran />
 
-  if (kayit === null)
-    return (
-      <div className="flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-soluk">Bu kayıt bulunamadı.</p>
-        <Link to="/" className="text-mum hover:underline">
-          Listeye dön
-        </Link>
-      </div>
-    )
-
-  const { baslik, kisiAdi, aciklama, fotograf, yuz, tarih, haberLinki } = kayit
+  const { baslik, kisiAdi, aciklama, fotograf, yuz, tarih, haberLinki, eskiParti, gorev, belediye, fotografKaynagi } =
+    kayit || {}
+  const etiketler = [eskiParti && `${eskiParti}'den`, gorev, belediye].filter(Boolean)
 
   return (
-    <div className="min-h-svh pb-16">
-      <div className="mx-auto max-w-3xl px-4 pt-5">
+    <div className="min-h-svh">
+      <UstCubuk />
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <Link to="/" className="inline-flex items-center gap-1.5 text-sm text-soluk hover:text-kagit">
-          <ArrowLeft size={16} /> Tüm kayıtlar
+          <ArrowLeft size={16} /> Arşiv
         </Link>
-      </div>
 
-      <article className="mx-auto mt-5 max-w-3xl px-4">
-        {fotograf && (
-          <div className="relative overflow-hidden rounded-2xl border border-cizgi">
-            <img src={fotograf} alt={baslik} className="max-h-[70vh] w-full object-cover" />
-          </div>
-        )}
+        {!kayit ? (
+          <p className="py-24 text-center text-soluk">Bu kayıt bulunamadı.</p>
+        ) : (
+          <article className="mt-5 grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:gap-10">
+            <figure className="lg:sticky lg:top-20 lg:self-start">
+              <div className="overflow-hidden rounded-2xl border border-cizgi bg-cizgi">
+                {fotograf ? (
+                  <img src={fotograf} alt="" referrerPolicy="no-referrer" className="aspect-[4/3] w-full object-cover" />
+                ) : (
+                  <div className="aspect-[4/3]" />
+                )}
+              </div>
+              {fotografKaynagi && (
+                <figcaption className="mt-2 truncate text-xs text-soluk">Fotoğraf: {fotografKaynagi.split(' — ')[0]}</figcaption>
+              )}
+            </figure>
 
-        <div className={`flex items-start gap-4 ${fotograf && yuz ? '-mt-12 pl-4 sm:pl-6' : 'mt-8'}`}>
-          {yuz && (
-            <img
-              src={yuz}
-              alt={kisiAdi || baslik}
-              className="relative h-24 w-24 shrink-0 rounded-full border-4 border-gece object-cover shadow-xl sm:h-28 sm:w-28"
-            />
-          )}
-          {(kisiAdi || tarih) && (
-            <div className={fotograf && yuz ? 'pt-14 sm:pt-16' : ''}>
-              {kisiAdi && <p className="font-baslik text-lg">{kisiAdi}</p>}
-              {tarih && <p className="text-sm text-mum">{tarihYaz(tarih)}</p>}
+            <div>
+              {etiketler.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {etiketler.map((e, i) => (
+                    <span
+                      key={e}
+                      className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                        i === 0 && eskiParti ? 'bg-mum-acik text-mum' : 'border border-cizgi text-soluk'
+                      }`}
+                    >
+                      {e}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-4 flex items-center gap-3">
+                {yuz && <img src={yuz} alt="" className="h-14 w-14 rounded-full object-cover" />}
+                <div>
+                  <h1 className="font-baslik text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
+                    {kisiAdi || baslik}
+                  </h1>
+                  {tarih && <p className="mt-1 text-sm text-soluk">{tarihYaz(tarih)}</p>}
+                </div>
+              </div>
+              {kisiAdi && <p className="mt-4 text-lg font-medium leading-snug">{baslik}</p>}
+
+              {aciklama && (
+                <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-soluk sm:text-base">{fotografKaynagi ? kisaAciklama(aciklama) : aciklama}</p>
+              )}
+
+              <div className="mt-8 flex flex-wrap gap-2">
+                {haberLinki && (
+                  <a
+                    href={haberLinki}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-kagit px-4 py-2.5 text-sm font-semibold text-gece hover:opacity-90"
+                  >
+                    Habere git {siteAdi(haberLinki) && <span className="font-normal opacity-60">{siteAdi(haberLinki)}</span>}
+                    <ArrowUpRight size={15} />
+                  </a>
+                )}
+                <button
+                  onClick={paylas}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-cizgi bg-kart px-4 py-2.5 text-sm font-medium hover:border-soluk"
+                >
+                  {kopyalandi ? <Check size={15} /> : <Share2 size={15} />}
+                  {kopyalandi ? 'Kopyalandı' : 'Paylaş'}
+                </button>
+                <Link
+                  to={`/admin/duzenle/${id}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-cizgi bg-kart px-4 py-2.5 text-sm font-medium hover:border-soluk"
+                >
+                  <Pencil size={15} /> Düzenle
+                </Link>
+              </div>
             </div>
-          )}
-        </div>
-
-        <h1 className="mt-6 font-baslik text-3xl font-bold leading-tight sm:text-4xl">{baslik}</h1>
-
-        {aciklama && (
-          <p className="mt-5 whitespace-pre-line text-[17px] leading-relaxed text-kagit/85">{aciklama}</p>
+          </article>
         )}
-
-        <div className="mt-8 flex flex-wrap gap-3">
-          {haberLinki && (
-            <a
-              href={haberLinki}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full bg-mum px-5 py-2.5 text-sm font-semibold text-gece hover:bg-mum-koyu"
-            >
-              Haberi oku {siteAdi(haberLinki) && `(${siteAdi(haberLinki)})`} <ExternalLink size={15} />
-            </a>
-          )}
-          <button
-            onClick={paylas}
-            className="inline-flex items-center gap-2 rounded-full border border-cizgi px-5 py-2.5 text-sm font-medium hover:border-mum"
-          >
-            {kopyalandi ? <Check size={15} /> : <Share2 size={15} />}
-            {kopyalandi ? 'Link kopyalandı' : 'Paylaş'}
-          </button>
-        </div>
-      </article>
+      </div>
     </div>
   )
 }

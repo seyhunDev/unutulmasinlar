@@ -9,27 +9,21 @@ haber linki, fotoğraf ve kişinin yüzü bulunur.
 Teknoloji: React 19 + Vite + Tailwind CSS 4. **Şimdilik veritabanı yok**: veriler tarayıcıda ve repodaki
 `public/kayitlar.json` dosyasında tutulur. Site GitHub Pages'te yayınlanır. Firebase'e geçiş ve yapay zeka sonra eklenecek.
 
-## Veriler şimdilik nasıl tutuluyor?
+## Site şifreli
 
-- Ziyaretçiler `public/kayitlar.json` dosyasındaki kayıtları görür.
-- Admin'in eklediği, düzenlediği ya da sildiği kayıtlar önce **o cihazın tarayıcısında** (localStorage) tutulur.
-  O cihazda site bu yerel listeyi gösterir.
-- Herkesin görmesi için: Admin paneli > **kayitlar.json indir** > GitHub'da `public/kayitlar.json` dosyasını aç >
-  dosyayı indirdiğinle değiştir (Add file > Upload files ile aynı adla `public/` klasörüne yükle) > Commit.
-  Birkaç dakika içinde site güncellenir.
-- Başka cihazdan devam etmek için **Dosyadan yükle** ile aynı JSON dosyası yüklenebilir.
-- Resimler küçültülüp kaydın içine yazılır. Tarayıcı hafızası ~5 MB olduğundan yaklaşık 20-30 resimli kayıt sığar.
+- Sitenin tamamı şifreyle açılır. Doğru şifre girilen cihaz hatırlanır; üst çubuktaki kilit düğmesi cihazı kilitler.
+- `public/kayitlar.json` **şifrelidir** (PBKDF2-SHA256 600.000 tur + AES-GCM, bkz. `src/lib/kilit.js`).
+  Repo herkese açık olsa da şifre olmadan kayıtlar okunamaz. Şifre hiçbir dosyaya yazılmaz.
+- Şifreyi bilen herkes hem görür hem yönetir (Yönetim sekmesi).
+- ⚠️ Şifreleme öncesi yapılan commit'lerde kayıtların düz hali git geçmişinde durur.
 
-## Admin girişi (gizli link)
+## Kayıtlar nasıl yayınlanır?
 
-- Şifre yok. Admin, sadece sahibinin bildiği bir linkle girer: `<site>/giris#<gizli-anahtar>`.
-- Kodda anahtarın kendisi yok, sadece SHA-256 özeti var (`src/lib/yetki.js`). Repo herkese açık olsa da anahtar görünmez.
-- Link bir kez açılınca cihaz hatırlanır; sonra doğrudan `/admin` açılır. Tanınmayan cihazda `/admin` "bulunamadı" gösterir.
-- Paneldeki çıkış düğmesi cihazı unutturur.
-- Anahtarı değiştirmek: `printf 'unutulmasinlar:YENI_ANAHTAR' | shasum -a 256` çıktısını `ANAHTAR_OZETI` yerine yaz.
-  Eski anahtarla girmiş tüm cihazlar otomatik çıkar.
-
-> ⚠️ Geçici bir sistemdir; gerçek güvenlik Firebase Authentication ile gelecek.
+- Yönetim'de eklenen/düzenlenen kayıtlar önce **o cihazda** (tarayıcıda) tutulur.
+- Diğer cihazlara geçmesi için: Yönetim > **kayitlar.json indir** (dosya şifreli iner) > GitHub'da
+  `public/kayitlar.json` dosyasının yerine yükle > Commit. Site birkaç dakikada güncellenir.
+- **Şifreyi değiştir:** Yönetim > Şifreyi değiştir. Yeni şifre, dosya indirilip yüklenince yayına geçer.
+- Düz bir JSON listesini şifrelemek için: `SIFRE='...' node scripts/sifrele.mjs girdi.json public/kayitlar.json`
 
 ## GitHub Pages'te yayınlama
 

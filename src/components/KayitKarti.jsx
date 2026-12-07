@@ -1,56 +1,53 @@
 import { Link } from 'react-router-dom'
-import { ExternalLink } from 'lucide-react'
-import { siteAdi, tarihYaz } from '../lib/kayitlar'
+import { ArrowUpRight } from 'lucide-react'
+import { kisaAciklama, siteAdi, tarihYaz } from '../lib/kayitlar'
 
 export default function KayitKarti({ kayit }) {
-  const { id, baslik, kisiAdi, aciklama, fotograf, yuz, tarih, haberLinki } = kayit
+  const { id, baslik, kisiAdi, aciklama, fotograf, yuz, tarih, haberLinki, eskiParti, gorev } = kayit
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-cizgi bg-kart transition hover:border-mum/40">
-      <Link to={`/k/${id}`} className="relative block">
-        <div className="aspect-[16/10] w-full overflow-hidden bg-gece">
-          {fotograf ? (
-            <img
-              src={fotograf}
-              alt={baslik}
-              loading="lazy"
-              className="h-full w-full object-cover opacity-90 grayscale-[35%] transition duration-500 group-hover:scale-[1.03] group-hover:grayscale-0"
-            />
-          ) : (
-            <div className="h-full w-full bg-gradient-to-br from-cizgi to-gece" />
-          )}
-        </div>
-        {yuz && (
+    <article className="group relative flex flex-col overflow-hidden rounded-2xl border border-cizgi bg-kart transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.18)]">
+      <div className="relative aspect-[16/9] overflow-hidden bg-cizgi">
+        {fotograf && (
           <img
-            src={yuz}
-            alt={kisiAdi || baslik}
+            src={fotograf}
+            alt=""
             loading="lazy"
-            className="absolute -bottom-8 left-5 h-16 w-16 rounded-full border-4 border-kart object-cover shadow-lg"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
           />
         )}
-      </Link>
-
-      <div className={`flex flex-1 flex-col gap-2 p-5 ${yuz ? 'pt-10' : ''}`}>
-        {(kisiAdi || tarih) && (
-          <p className="text-xs uppercase tracking-wider text-mum">
-            {[kisiAdi, tarihYaz(tarih)].filter(Boolean).join(' · ')}
-          </p>
+        {eskiParti && (
+          <span className="absolute left-3 top-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
+            {eskiParti}
+          </span>
         )}
-        <h2 className="font-baslik text-xl leading-snug">
-          <Link to={`/k/${id}`} className="hover:text-mum">
-            {baslik}
+      </div>
+
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <div className="flex items-center gap-2.5">
+          {yuz && <img src={yuz} alt="" className="h-8 w-8 rounded-full object-cover ring-2 ring-kart" />}
+          <p className="truncate text-xs font-medium text-soluk">
+            {[gorev, tarihYaz(tarih)].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <h2 className="mt-2 font-baslik text-[17px] font-semibold leading-snug tracking-tight">
+          <Link to={`/k/${id}`} className="after:absolute after:inset-0">
+            {kisiAdi || baslik}
           </Link>
         </h2>
-        {aciklama && <p className="line-clamp-3 text-[15px] leading-relaxed text-soluk">{aciklama}</p>}
+        {kisiAdi && <p className="mt-0.5 text-sm text-soluk">{baslik}</p>}
+        {aciklama && !kisiAdi && (
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-soluk">{kisaAciklama(aciklama)}</p>
+        )}
 
         {haberLinki && (
           <a
             href={haberLinki}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-auto inline-flex items-center gap-1.5 pt-3 text-sm font-medium text-kagit/80 hover:text-mum"
+            className="relative z-10 mt-auto inline-flex items-center gap-1 self-start pt-4 text-xs font-medium text-soluk hover:text-mum"
           >
-            Haberi oku {siteAdi(haberLinki) && <span className="text-soluk">({siteAdi(haberLinki)})</span>}
-            <ExternalLink size={14} />
+            {siteAdi(haberLinki) || 'Haber'} <ArrowUpRight size={14} />
           </a>
         )}
       </div>

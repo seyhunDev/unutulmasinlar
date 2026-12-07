@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, Pencil, Trash2, EyeOff, Eye, Download, Upload, RotateCcw } from 'lucide-react'
+import { Plus, Pencil, Trash2, EyeOff, Eye, Download, Upload, RotateCcw, KeyRound } from 'lucide-react'
 import {
   disaAktar,
   iceAktar,
@@ -57,15 +57,15 @@ export default function AdminPanel() {
   return (
     <div className="min-h-svh">
       <AdminUst />
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         <div className="mb-6 flex items-center justify-between gap-3">
           <div>
-            <h1 className="font-baslik text-2xl">Kayıtlar</h1>
+            <h1 className="font-baslik text-2xl font-semibold tracking-tight">Yönetim</h1>
             {kayitlar && <p className="text-sm text-soluk">{kayitlar.length} kayıt</p>}
           </div>
           <Link
             to="/admin/yeni"
-            className="inline-flex items-center gap-2 rounded-xl bg-mum px-4 py-2.5 text-sm font-semibold text-gece hover:bg-mum-koyu"
+            className="inline-flex items-center gap-2 rounded-xl bg-kagit px-4 py-2.5 text-sm font-semibold text-gece hover:opacity-90"
           >
             <Plus size={18} /> Yeni kayıt
           </Link>
@@ -74,14 +74,17 @@ export default function AdminPanel() {
         <section className="mb-6 rounded-2xl border border-cizgi bg-kart p-4 text-sm">
           {yerel ? (
             <p className="text-mum">
-              Bu cihazda yayınlanmamış değişiklikler var. Herkesin görmesi için "kayitlar.json indir" ile dosyayı
-              indirip GitHub'daki <code>public/kayitlar.json</code> dosyasının yerine yükle.
+              Bu cihazda yayınlanmamış değişiklikler var. Diğer cihazlarda da görünmesi için şifreli dosyayı indirip
+              GitHub'daki <code>public/kayitlar.json</code> dosyasının yerine yükle.
             </p>
           ) : (
-            <p className="text-soluk">Liste yayındakiyle aynı. Değişiklikler önce bu cihazda tutulur.</p>
+            <p className="text-soluk">Liste yayındakiyle aynı. Değişiklikler önce bu cihazda tutulur, dosya şifreli indirilir.</p>
           )}
           <div className="mt-3 flex flex-wrap gap-2">
-            <button onClick={disaAktar} className="inline-flex items-center gap-1.5 rounded-lg border border-cizgi px-3 py-2 hover:border-mum">
+            <Link to="/admin/ayarlar" className="inline-flex items-center gap-1.5 rounded-lg border border-cizgi px-3 py-2 hover:border-mum">
+              <KeyRound size={16} /> Şifreyi değiştir
+            </Link>
+            <button onClick={() => disaAktar().catch((e) => window.alert(e.message))} className="inline-flex items-center gap-1.5 rounded-lg border border-cizgi px-3 py-2 hover:border-mum">
               <Download size={16} /> kayitlar.json indir
             </button>
             <button
@@ -93,7 +96,7 @@ export default function AdminPanel() {
             {yerel && (
               <button
                 onClick={yayindakineDon}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-cizgi px-3 py-2 text-soluk hover:border-red-400 hover:text-red-400"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-cizgi px-3 py-2 text-soluk hover:border-red-400 hover:text-mum"
               >
                 <RotateCcw size={16} /> Yayındakine dön
               </button>
@@ -113,8 +116,8 @@ export default function AdminPanel() {
         <ul className="flex flex-col gap-3">
           {kayitlar?.map((k) => (
             <li key={k.id} className="flex items-center gap-3 rounded-2xl border border-cizgi bg-kart p-3 sm:gap-4">
-              <div className="relative h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-gece sm:h-20 sm:w-28">
-                {k.fotograf && <img src={k.fotograf} alt="" className="h-full w-full object-cover" />}
+              <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-lg bg-cizgi sm:h-16 sm:w-24">
+                {k.fotograf && <img src={k.fotograf} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />}
                 {k.yuz && (
                   <img
                     src={k.yuz}
@@ -124,9 +127,9 @@ export default function AdminPanel() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{k.baslik}</p>
+                <p className="truncate font-medium">{k.kisiAdi || k.baslik}</p>
                 <p className="truncate text-sm text-soluk">
-                  {[k.kisiAdi, tarihYaz(k.tarih)].filter(Boolean).join(' · ') || '—'}
+                  {[k.kisiAdi ? k.baslik : '', tarihYaz(k.tarih)].filter(Boolean).join(' · ') || '—'}
                 </p>
                 {k.yayinda === false && (
                   <span className="mt-1 inline-block rounded bg-cizgi px-1.5 py-0.5 text-xs text-soluk">Gizli</span>
@@ -149,7 +152,7 @@ export default function AdminPanel() {
                 </Link>
                 <button
                   onClick={() => sil(k)}
-                  className="rounded-lg p-2 text-soluk hover:bg-gece hover:text-red-400"
+                  className="rounded-lg p-2 text-soluk hover:bg-gece hover:text-mum"
                   title="Sil"
                 >
                   <Trash2 size={18} />

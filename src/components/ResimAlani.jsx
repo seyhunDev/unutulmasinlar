@@ -39,7 +39,7 @@ export default function ResimAlani({ etiket, aciklama, deger, onChange, yuvarlak
           }`}
         >
           {deger ? (
-            <img src={deger} alt="" className="h-full w-full object-cover" />
+            <img src={deger} alt="" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
           ) : isleniyor ? (
             <span className="h-5 w-5 animate-spin rounded-full border-2 border-cizgi border-t-mum" />
           ) : (
@@ -62,7 +62,7 @@ export default function ResimAlani({ etiket, aciklama, deger, onChange, yuvarlak
             <button
               type="button"
               onClick={() => onChange('')}
-              className="inline-flex items-center gap-1 text-left text-soluk hover:text-red-400"
+              className="inline-flex items-center gap-1 text-left text-soluk hover:text-mum"
             >
               <X size={14} /> Kaldır
             </button>
@@ -82,7 +82,7 @@ export default function ResimAlani({ etiket, aciklama, deger, onChange, yuvarlak
           className="alan mt-3"
         />
       )}
-      {hata && <p className="mt-2 text-sm text-red-400">{hata}</p>}
+      {hata && <p className="mt-2 text-sm text-mum">{hata}</p>}
 
       <input ref={girdi} type="file" accept="image/*" className="hidden" onChange={dosyaSecildi} />
     </div>

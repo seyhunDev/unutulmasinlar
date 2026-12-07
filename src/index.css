@@ -1,15 +1,30 @@
 @import "tailwindcss";
 
+/* Renkler tek yerde. Açık tema varsayılan, cihaz koyu temadaysa koyu renkler. */
 @theme {
-  --color-gece: #141210;
-  --color-kart: #1d1a17;
-  --color-cizgi: #2e2925;
-  --color-kagit: #f1ebe1;
-  --color-soluk: #a89f93;
-  --color-mum: #e0a45c;
-  --color-mum-koyu: #b97d3b;
-  --font-baslik: "Fraunces", Georgia, serif;
+  --color-gece: #f6f6f7;      /* sayfa zemini */
+  --color-kart: #ffffff;      /* kart / yüzey */
+  --color-cizgi: #e6e6e9;     /* çizgi */
+  --color-kagit: #111114;     /* ana yazı */
+  --color-soluk: #6b6b76;     /* ikincil yazı */
+  --color-mum: #c8102e;       /* vurgu (koyu kırmızı) */
+  --color-mum-koyu: #a00d25;
+  --color-mum-acik: #fde8eb;
+  --font-baslik: "Inter Tight", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-gece: #0c0c0e;
+    --color-kart: #151518;
+    --color-cizgi: #26262b;
+    --color-kagit: #f3f3f5;
+    --color-soluk: #9d9da8;
+    --color-mum: #f0384f;
+    --color-mum-koyu: #d42940;
+    --color-mum-acik: #3a1218;
+  }
 }
 
 html,
@@ -23,6 +38,7 @@ body {
   background-color: var(--color-gece);
   color: var(--color-kagit);
   font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
 }
@@ -32,16 +48,18 @@ body {
   width: 100%;
   border-radius: 0.75rem;
   border: 1px solid var(--color-cizgi);
-  background: #0f0d0c;
-  padding: 0.75rem 0.9rem;
+  background: var(--color-kart);
+  padding: 0.7rem 0.9rem;
   color: var(--color-kagit);
   font-size: 16px; /* iOS'ta yakınlaştırmayı önler */
   outline: none;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 .alan:focus {
-  border-color: var(--color-mum);
+  border-color: var(--color-kagit);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-kagit) 10%, transparent);
 }
 .alan::placeholder {
-  color: #6f675e;
+  color: var(--color-soluk);
+  opacity: 0.7;
 }
