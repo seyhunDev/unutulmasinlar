@@ -1,12 +1,38 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { kayitEkle, kayitGetir, kayitGuncelle } from '../../lib/kayitlar'
 import AdminUst from '../../components/AdminUst'
 import ResimAlani from '../../components/ResimAlani'
 import Yukleniyor from '../../components/Yukleniyor'
+import { KATEGORI_ADLARI, kategoriBul } from '../../lib/kategoriler'
 
-const BOS = { baslik: '', kisiAdi: '', tarih: '', haberLinki: '', aciklama: '', fotograf: '', yuz: '', yayinda: true }
+const BOS = {
+  baslik: '',
+  kisiAdi: '',
+  tarih: '',
+  haberLinki: '',
+  aciklama: '',
+  fotograf: '',
+  yuz: '',
+  yayinda: true,
+  kategori: '',
+  gorev: '',
+  belediye: '',
+  eskiParti: '',
+  yayinOrgani: '',
+}
+
+// "Yeni gelişmeler"den gelince form haberle dolu açılır (?baslik=&link=&tarih=)
+function sorgudanDoldur(sorgu) {
+  return {
+    ...BOS,
+    baslik: sorgu.get('baslik') || '',
+    haberLinki: sorgu.get('link') || '',
+    tarih: sorgu.get('tarih') || '',
+    kategori: sorgu.get('kategori') || KATEGORI_ADLARI[0],
+  }
+}
 const ACIKLAMA_SINIR = 600
 // Firestore belgesi en fazla 1 MB olabilir; resimler de belgenin içinde
 const BOYUT_SINIRI = 950_000
@@ -14,13 +40,14 @@ const BOYUT_SINIRI = 950_000
 export default function KayitForm() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const [form, setForm] = useState(id ? null : BOS)
+  const [sorgu] = useSearchParams()
+  const [form, setForm] = useState(id ? null : () => sorgudanDoldur(sorgu))
   const [kaydediliyor, setKaydediliyor] = useState(false)
   const [hata, setHata] = useState('')
 
   useEffect(() => {
     if (!id) return
-    kayitGetir(id).then((k) => (k ? setForm({ ...BOS, ...k }) : navigate('/admin', { replace: true })))
+    kayitGetir(id).then((k) => (k ? setForm({ ...BOS, ...k, kategori: kategoriBul(k) }) : navigate('/admin', { replace: true })))
   }, [id, navigate])
 
   if (!form) return <Yukleniyor tamEkran />
@@ -72,7 +99,35 @@ export default function KayitForm() {
             </Alan>
           </div>
 
-          <Alan etiket="Haber linki">
+          <Alan etiket="Kategori" not="Neyle anılıyor?">
+            <select value={form.kategori || 'Diğer'} onChange={girdi('kategori')} className="alan">
+              {KATEGORI_ADLARI.map((k) => (
+                <option key={k}>{k}</option>
+              ))}
+            </select>
+          </Alan>
+
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Alan etiket="Görev" not="Örn. Belediye Başkanı, Köşe yazarı">
+              <input value={form.gorev} onChange={girdi('gorev')} className="alan" maxLength={60} />
+            </Alan>
+            {form.kategori?.includes('yazar') ? (
+              <Alan etiket="Yazdığı yer" not="Gazete / kanal">
+                <input value={form.yayinOrgani} onChange={girdi('yayinOrgani')} className="alan" maxLength={60} />
+              </Alan>
+            ) : (
+              <Alan etiket="Belediye" not="Örn. Aydın Söke">
+                <input value={form.belediye} onChange={girdi('belediye')} className="alan" maxLength={60} />
+              </Alan>
+            )}
+          </div>
+          {!form.kategori?.includes('yazar') && (
+            <Alan etiket="Önceki parti" not="İsteğe bağlı">
+              <input value={form.eskiParti} onChange={girdi('eskiParti')} className="alan" maxLength={40} />
+            </Alan>
+          )}
+
+          <Alan etiket={form.kategori?.includes('yazar') ? 'Yazar sayfası linki' : 'Haber linki'}>
             <input
               type="url"
               inputMode="url"

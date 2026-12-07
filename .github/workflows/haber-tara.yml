@@ -1,0 +1,51 @@
+name: Haber taraması
+
+# Her gün ücretsiz haber kaynaklarını tarar; yeni gelişme varsa şifreli
+# public/gelismeler.json dosyasını günceller ve siteyi yeniden yayınlar.
+# Gerekli: Settings > Secrets and variables > Actions > SIFRE (sitenin şifresi)
+
+on:
+  schedule:
+    - cron: '0 5,15 * * *' # Türkiye saatiyle 08:00 ve 18:00
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: haber-tara
+  cancel-in-progress: false
+
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Haberleri tara
+        env:
+          SIFRE: ${{ secrets.SIFRE }}
+        run: |
+          if [ -z "$SIFRE" ]; then
+            echo "::warning::SIFRE gizli değişkeni yok; tarama atlandı. Settings > Secrets and variables > Actions altına ekleyin."
+            exit 0
+          fi
+          node scripts/haber-tara.mjs
+      - name: Değişiklik varsa kaydet ve siteyi yayınla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- public/gelismeler.json && ! git ls-files --others --exclude-standard | grep -q gelismeler.json; then
+            echo "Değişiklik yok."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/gelismeler.json
+          git commit -m "Gelişmeler güncellendi"
+          git push
+          # GITHUB_TOKEN ile yapılan push başka iş akışını tetiklemez; yayını elle başlat
+          gh workflow run pages.yml --ref main

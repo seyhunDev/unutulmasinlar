@@ -97,6 +97,16 @@ function temizle(veri) {
     fotograf: veri.fotograf || '',
     yuz: veri.yuz || '',
     yayinda: veri.yayinda !== false,
+    // Ek alanlar (düzenlemede kaybolmasın)
+    kategori: (veri.kategori || '').trim(),
+    gorev: (veri.gorev || '').trim(),
+    belediye: (veri.belediye || '').trim(),
+    eskiParti: (veri.eskiParti || '').trim(),
+    yayinOrgani: (veri.yayinOrgani || '').trim(),
+    fotografKaynagi: (veri.fotografKaynagi || '').trim(),
+    kaynaklar: Array.isArray(veri.kaynaklar)
+      ? veri.kaynaklar.filter((k) => k && /^https?:\/\//i.test(k.url || '')).map((k) => ({ ad: (k.ad || '').trim(), url: k.url.trim() }))
+      : [],
   }
 }
 

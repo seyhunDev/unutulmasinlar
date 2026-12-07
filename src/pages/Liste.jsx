@@ -4,6 +4,7 @@ import { kayitlariDinle } from '../lib/kayitlar'
 import KayitKarti from '../components/KayitKarti'
 import UstCubuk from '../components/UstCubuk'
 import Yukleniyor from '../components/Yukleniyor'
+import { KATEGORI_ADLARI, kategoriBilgisi, kategoriBul } from '../lib/kategoriler'
 
 // Türkçe harfleri de doğru eşleştirmek için küçük harfe çevir
 const kucuk = (s) => (s || '').toLocaleLowerCase('tr-TR')
@@ -23,11 +24,14 @@ export default function Liste() {
     [],
   )
 
-  // Kayıtlarda "eskiParti" gibi bir grup alanı varsa filtre olarak göster
+  // Kategoriler: kişinin neyle anıldığı (bkz. lib/kategoriler.js)
   const etiketler = useMemo(() => {
     const sayac = {}
-    for (const k of kayitlar || []) if (k.eskiParti) sayac[k.eskiParti] = (sayac[k.eskiParti] || 0) + 1
-    return Object.entries(sayac).sort((a, b) => b[1] - a[1])
+    for (const k of kayitlar || []) {
+      const ad = kategoriBul(k)
+      sayac[ad] = (sayac[ad] || 0) + 1
+    }
+    return KATEGORI_ADLARI.filter((ad) => sayac[ad]).map((ad) => [ad, sayac[ad]])
   }, [kayitlar])
 
   const gorunen = useMemo(() => {
@@ -35,8 +39,8 @@ export default function Liste() {
     const a = kucuk(arama.trim())
     return kayitlar.filter(
       (k) =>
-        (!etiket || k.eskiParti === etiket) &&
-        (!a || [k.baslik, k.kisiAdi, k.aciklama, k.belediye, k.gorev].some((alan) => kucuk(alan).includes(a))),
+        (!etiket || kategoriBul(k) === etiket) &&
+        (!a || [k.baslik, k.kisiAdi, k.aciklama, k.belediye, k.gorev, k.eskiParti, k.yayinOrgani].some((alan) => kucuk(alan).includes(a))),
     )
   }, [kayitlar, arama, etiket])
 
@@ -74,7 +78,7 @@ export default function Liste() {
           )}
         </div>
 
-        {etiketler.length > 1 && (
+        {etiketler.length > 0 && (
           <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
             <button className={cip(!etiket)} onClick={() => setEtiket('')}>
               Tümü
@@ -85,6 +89,9 @@ export default function Liste() {
               </button>
             ))}
           </div>
+        )}
+        {etiket && kategoriBilgisi(etiket).aciklama && (
+          <p className="mt-3 max-w-2xl text-sm text-soluk">{kategoriBilgisi(etiket).aciklama}</p>
         )}
       </section>
 
