@@ -4,7 +4,7 @@ Haberlerde okuyup unuttuğumuz insanlar ve olaylar için bir liste. Her kayıtta
 haber linki, fotoğraf ve kişinin yüzü bulunur.
 
 - **Ziyaretçi tarafı:** `/` (liste) ve `/k/:id` (tek kayıt, paylaşılabilir link)
-- **Yönetim tarafı:** `/admin` (şifreyle girilir, ilk şifre `123456`)
+- **Yönetim tarafı:** yalnızca gizli linkle girilir (şifre yok)
 
 Teknoloji: React 19 + Vite + Tailwind CSS 4. **Şimdilik veritabanı yok**: veriler tarayıcıda ve repodaki
 `public/kayitlar.json` dosyasında tutulur. Site GitHub Pages'te yayınlanır. Firebase'e geçiş ve yapay zeka sonra eklenecek.
@@ -20,15 +20,16 @@ Teknoloji: React 19 + Vite + Tailwind CSS 4. **Şimdilik veritabanı yok**: veri
 - Başka cihazdan devam etmek için **Dosyadan yükle** ile aynı JSON dosyası yüklenebilir.
 - Resimler küçültülüp kaydın içine yazılır. Tarayıcı hafızası ~5 MB olduğundan yaklaşık 20-30 resimli kayıt sığar.
 
-## Admin şifresi (şimdilik)
+## Admin girişi (gizli link)
 
-- İlk şifre `123456`. Giriş yapılan cihaz hatırlanır.
-- Şifre şimdilik **cihaza özeldir** (sunucu olmadığı için). Ayarlardan değiştirilebilir;
-  "Tüm oturumları kapat" bu tarayıcıdaki oturumları kapatır.
-- Firebase'e geçince şifre tek yerde tutulacak ve değişince tüm cihazlar otomatik çıkış yapacak
-  (kodu hazır: `src/lib/firebase-surumu/`).
+- Şifre yok. Admin, sadece sahibinin bildiği bir linkle girer: `<site>/giris#<gizli-anahtar>`.
+- Kodda anahtarın kendisi yok, sadece SHA-256 özeti var (`src/lib/yetki.js`). Repo herkese açık olsa da anahtar görünmez.
+- Link bir kez açılınca cihaz hatırlanır; sonra doğrudan `/admin` açılır. Tanınmayan cihazda `/admin` "bulunamadı" gösterir.
+- Paneldeki çıkış düğmesi cihazı unutturur.
+- Anahtarı değiştirmek: `printf 'unutulmasinlar:YENI_ANAHTAR' | shasum -a 256` çıktısını `ANAHTAR_OZETI` yerine yaz.
+  Eski anahtarla girmiş tüm cihazlar otomatik çıkar.
 
-> ⚠️ Bu geçici bir sistemdir; şifre sadece arayüzü kapatır, gerçek güvenlik değildir.
+> ⚠️ Geçici bir sistemdir; gerçek güvenlik Firebase Authentication ile gelecek.
 
 ## GitHub Pages'te yayınlama
 
@@ -38,7 +39,7 @@ Teknoloji: React 19 + Vite + Tailwind CSS 4. **Şimdilik veritabanı yok**: veri
    Settings > General > en alt "Danger Zone" > Change visibility > Public.
 2. Settings > **Pages** > Build and deployment > Source: **GitHub Actions**.
 3. Actions sekmesinde "GitHub Pages" işini **Run workflow** ile bir kez çalıştır.
-4. Adres: `https://seyhundev.github.io/unutulmasinlar/` — admin: `.../unutulmasinlar/admin`
+4. Adres: `https://seyhundev.github.io/unutulmasinlar/`
 
 ## Yerelde çalıştırma
 

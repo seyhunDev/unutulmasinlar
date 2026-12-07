@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom'
-import { LogOut, Settings, Eye } from 'lucide-react'
+import { LogOut, Eye } from 'lucide-react'
 import { cikisYap } from '../lib/yetki'
 
 export default function AdminUst() {
@@ -14,16 +14,14 @@ export default function AdminUst() {
           <Link to="/" className="rounded-lg p-2 text-soluk hover:bg-kart hover:text-kagit" title="Siteyi gör">
             <Eye size={20} />
           </Link>
-          <Link to="/admin/ayarlar" className="rounded-lg p-2 text-soluk hover:bg-kart hover:text-kagit" title="Ayarlar">
-            <Settings size={20} />
-          </Link>
           <button
             onClick={() => {
+              if (!window.confirm('Bu cihaz unutulsun mu? Tekrar girmek için gizli link gerekir.')) return
               cikisYap()
-              navigate('/admin/giris')
+              navigate('/')
             }}
             className="rounded-lg p-2 text-soluk hover:bg-kart hover:text-kagit"
-            title="Çıkış yap"
+            title="Bu cihazdan çıkış"
           >
             <LogOut size={20} />
           </button>

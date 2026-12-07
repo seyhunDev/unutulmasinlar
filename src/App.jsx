@@ -11,7 +11,6 @@ const Bulunamadi = lazy(() => import('./pages/Bulunamadi'))
 const AdminGiris = lazy(() => import('./pages/admin/AdminGiris'))
 const AdminPanel = lazy(() => import('./pages/admin/AdminPanel'))
 const KayitForm = lazy(() => import('./pages/admin/KayitForm'))
-const AdminAyarlar = lazy(() => import('./pages/admin/AdminAyarlar'))
 
 export default function App() {
   const korumali = (sayfa) => <AdminRoute>{sayfa}</AdminRoute>
@@ -23,11 +22,10 @@ export default function App() {
           <Route path="/" element={<Liste />} />
           <Route path="/k/:id" element={<KayitDetay />} />
 
-          <Route path="/admin/giris" element={<AdminGiris />} />
+          <Route path="/giris" element={<AdminGiris />} />
           <Route path="/admin" element={korumali(<AdminPanel />)} />
           <Route path="/admin/yeni" element={korumali(<KayitForm />)} />
           <Route path="/admin/duzenle/:id" element={korumali(<KayitForm />)} />
-          <Route path="/admin/ayarlar" element={korumali(<AdminAyarlar />)} />
 
           <Route path="*" element={<Bulunamadi />} />
         </Routes>

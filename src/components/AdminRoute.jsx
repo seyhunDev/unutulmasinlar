@@ -1,29 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
-import { oturumuDinle, yerelOturum } from '../lib/yetki'
+import { oturumGecerli } from '../lib/yetki'
 import Yukleniyor from './Yukleniyor'
+import Bulunamadi from '../pages/Bulunamadi'
 
-// Admin sayfalarını korur. Firestore'daki şifre sürümünü canlı dinler:
-// şifre değişirse ya da oturumlar kapatılırsa bu cihaz anında çıkış yapar.
+// Admin sayfalarını korur. Cihaz tanınmıyorsa sayfa hiç yokmuş gibi "bulunamadı" gösterir.
 export default function AdminRoute({ children }) {
-  const [yerelVar] = useState(() => Boolean(yerelOturum()))
-  const [durum, setDurum] = useState(yerelVar ? 'kontrol' : 'yok')
+  const [durum, setDurum] = useState('kontrol')
 
   useEffect(() => {
-    if (!yerelVar) return
-    return oturumuDinle((gecerli) => {
-      if (gecerli) {
-        setDurum('tamam')
-      } else {
-        // Eski oturum bilgisi silinmez (aynı tarayıcının diğer sekmelerini etkilemesin);
-        // geçersiz olduğu için zaten bir işe yaramaz.
-        setDurum('atildi')
-      }
-    })
-  }, [yerelVar])
+    let iptal = false
+    oturumGecerli().then((ok) => !iptal && setDurum(ok ? 'tamam' : 'yok'))
+    return () => {
+      iptal = true
+    }
+  }, [])
 
-  if (durum === 'yok') return <Navigate to="/admin/giris" replace />
-  if (durum === 'atildi') return <Navigate to="/admin/giris?neden=degisti" replace />
   if (durum === 'kontrol') return <Yukleniyor tamEkran />
+  if (durum === 'yok') return <Bulunamadi />
   return children
 }
