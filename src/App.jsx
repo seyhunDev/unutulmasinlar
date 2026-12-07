@@ -8,6 +8,7 @@ const KayitDetay = lazy(() => import('./pages/KayitDetay'))
 const Bulunamadi = lazy(() => import('./pages/Bulunamadi'))
 const AdminPanel = lazy(() => import('./pages/admin/AdminPanel'))
 const KayitForm = lazy(() => import('./pages/admin/KayitForm'))
+const Gelismeler = lazy(() => import('./pages/Gelismeler'))
 const AdminAyarlar = lazy(() => import('./pages/admin/AdminAyarlar'))
 
 // Sitenin tamamı şifreli: şifreyi bilen hem görür hem yönetir
@@ -19,6 +20,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Liste />} />
             <Route path="/k/:id" element={<KayitDetay />} />
+            <Route path="/gelismeler" element={<Gelismeler />} />
             <Route path="/admin" element={<AdminPanel />} />
             <Route path="/admin/yeni" element={<KayitForm />} />
             <Route path="/admin/duzenle/:id" element={<KayitForm />} />

@@ -48,3 +48,16 @@ npm run dev
    (aynı adlı yerel sürümlerin yerine). Fonksiyon adları aynı olduğu için sayfalar değişmez.
 2. `npm install` (firebase paketi zaten kurulu), `.env.example`'daki `VITE_FIREBASE_*` değerlerini gir.
 3. Firestore'u aç ve `firestore.rules` kurallarını yayınla. Mevcut kayıtları `kayitlar.json`'dan aktar.
+
+## Otomatik haber takibi
+
+`.github/workflows/haber-tara.yml` günde iki kez (08:00 ve 18:00) `scripts/haber-tara.mjs` betiğini çalıştırır:
+
+- Google Haberler RSS araması ile ücretsiz haber sitelerinde "AK Parti'ye geçti / rozet taktı / CHP'den istifa" haberlerini ve listedeki kişilerle ilgili son haberleri arar.
+- İstenirse `scripts/haber-kaynaklari.json` dosyasına `[{"url": "https://.../rss"}]` biçiminde ek RSS akışları eklenebilir.
+- Sonuçlar `public/gelismeler.json` dosyasına kayitlar.json ile aynı şifreyle **şifreli** yazılır; sitede **Gelişmeler** sekmesinde görünür. Oradan tek tıkla kayıt açılır ya da yoksayılır.
+- Çalışması için repo ayarlarında `SIFRE` adlı bir Actions gizli değişkeni (sitenin şifresi) olmalı. Yoksa iş uyarı verip atlar.
+
+## Kategoriler
+
+Kayıtlar geldikleri partiye göre değil, neyle anıldıklarına göre gruplanır (`src/lib/kategoriler.js`). Kayıtta `kategori` alanı yoksa görevden tahmin edilir.

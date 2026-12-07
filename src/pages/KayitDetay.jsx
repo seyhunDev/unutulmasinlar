@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, Share2, Check, Pencil } from 'lucide-react'
 import { kayitGetir, kisaAciklama, siteAdi, tarihYaz } from '../lib/kayitlar'
 import UstCubuk from '../components/UstCubuk'
 import Yukleniyor from '../components/Yukleniyor'
+import { kategoriBul } from '../lib/kategoriler'
 
 export default function KayitDetay() {
   const { id } = useParams()
@@ -44,9 +45,24 @@ export default function KayitDetay() {
 
   if (kayit === undefined) return <Yukleniyor tamEkran />
 
-  const { baslik, kisiAdi, aciklama, fotograf, yuz, tarih, haberLinki, eskiParti, gorev, belediye, fotografKaynagi } =
-    kayit || {}
-  const etiketler = [eskiParti && `${eskiParti}'den`, gorev, belediye].filter(Boolean)
+  const {
+    baslik,
+    kisiAdi,
+    aciklama,
+    fotograf,
+    yuz,
+    tarih,
+    haberLinki,
+    eskiParti,
+    gorev,
+    belediye,
+    yayinOrgani,
+    fotografKaynagi,
+    kaynaklar = [],
+  } = kayit || {}
+  const kategori = kayit ? kategoriBul(kayit) : ''
+  const yazar = kategori.includes('yazar')
+  const etiketler = [kategori, eskiParti && `${eskiParti}'den`, gorev, belediye, yayinOrgani].filter(Boolean)
 
   return (
     <div className="min-h-svh">
@@ -80,7 +96,7 @@ export default function KayitDetay() {
                     <span
                       key={e}
                       className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                        i === 0 && eskiParti ? 'bg-mum-acik text-mum' : 'border border-cizgi text-soluk'
+                        i === 0 ? 'bg-mum-acik text-mum' : 'border border-cizgi text-soluk'
                       }`}
                     >
                       {e}
@@ -104,6 +120,26 @@ export default function KayitDetay() {
                 <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-soluk sm:text-base">{fotografKaynagi ? kisaAciklama(aciklama) : aciklama}</p>
               )}
 
+              {kaynaklar.length > 0 && (
+                <div className="mt-6">
+                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-soluk">Kaynaklar</p>
+                  <ul className="mt-2 flex flex-col gap-1.5">
+                    {kaynaklar.map((k) => (
+                      <li key={k.url}>
+                        <a
+                          href={k.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-start gap-1 text-sm leading-snug text-kagit underline decoration-cizgi underline-offset-4 hover:decoration-mum"
+                        >
+                          {k.ad || siteAdi(k.url)} <span className="text-soluk no-underline">({siteAdi(k.url)})</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               <div className="mt-8 flex flex-wrap gap-2">
                 {haberLinki && (
                   <a
@@ -112,7 +148,7 @@ export default function KayitDetay() {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-xl bg-kagit px-4 py-2.5 text-sm font-semibold text-gece hover:opacity-90"
                   >
-                    Habere git {siteAdi(haberLinki) && <span className="font-normal opacity-60">{siteAdi(haberLinki)}</span>}
+                    {yazar ? 'Yazar sayfası' : 'Habere git'} {siteAdi(haberLinki) && <span className="font-normal opacity-60">{siteAdi(haberLinki)}</span>}
                     <ArrowUpRight size={15} />
                   </a>
                 )}

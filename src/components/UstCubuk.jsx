@@ -1,9 +1,22 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { LayoutGrid, Settings2, LogOut } from 'lucide-react'
+import { LayoutGrid, Settings2, LogOut, Newspaper } from 'lucide-react'
 import { kilitle } from '../lib/kilit'
+import { gelismeleriGetir, yoksayilanlar } from '../lib/gelismeler'
 
 // Tüm sayfalarda üstte duran çubuk
 export default function UstCubuk() {
+  const [yeniSayisi, setYeniSayisi] = useState(0)
+  useEffect(() => {
+    let iptal = false
+    gelismeleriGetir().then(({ adaylar }) => {
+      const y = yoksayilanlar()
+      if (!iptal) setYeniSayisi(adaylar.filter((a) => !y.has(a.id)).length)
+    })
+    return () => {
+      iptal = true
+    }
+  }, [])
   const kilitleVeCik = () => {
     if (!window.confirm('Bu cihaz kilitlensin mi? Tekrar açmak için şifre gerekir.')) return
     kilitle()
@@ -27,7 +40,15 @@ export default function UstCubuk() {
           <NavLink to="/" end className={sekme}>
             <LayoutGrid size={16} /> <span className="hidden sm:inline">Arşiv</span>
           </NavLink>
-          <NavLink to="/admin" className={sekme}>
+          <NavLink to="/gelismeler" className={sekme}>
+            <Newspaper size={16} /> <span className="hidden sm:inline">Gelişmeler</span>
+            {yeniSayisi > 0 && (
+              <span className="rounded-full bg-mum px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">
+                {yeniSayisi > 99 ? '99+' : yeniSayisi}
+              </span>
+            )}
+          </NavLink>
+          <NavLink to="/admin" end className={sekme}>
             <Settings2 size={16} /> <span className="hidden sm:inline">Yönetim</span>
           </NavLink>
           <button onClick={kilitleVeCik} className="ml-1 rounded-lg p-2 text-soluk hover:text-kagit" title="Kilitle">
