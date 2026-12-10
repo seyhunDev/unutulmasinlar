@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { LayoutGrid, Settings2, LogOut, Newspaper } from 'lucide-react'
+import { LayoutGrid, Settings2, LogOut, Newspaper, MonitorPlay } from 'lucide-react'
 import { kilitle } from '../lib/kilit'
 import { gelismeleriGetir, yoksayilanlar } from '../lib/gelismeler'
 
@@ -47,6 +47,9 @@ export default function UstCubuk() {
                 {yeniSayisi > 99 ? '99+' : yeniSayisi}
               </span>
             )}
+          </NavLink>
+          <NavLink to="/kanallar" className={sekme}>
+            <MonitorPlay size={16} /> <span className="hidden sm:inline">Kanallar</span>
           </NavLink>
           <NavLink to="/admin" end className={sekme}>
             <Settings2 size={16} /> <span className="hidden sm:inline">Yönetim</span>
