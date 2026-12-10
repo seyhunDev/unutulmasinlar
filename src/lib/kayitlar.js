@@ -203,9 +203,13 @@ export function siteAdi(link) {
 // sonra yeni anahtar kaydedilir. "kayitlar.json indir" + yükleme ile yeni şifre yayına geçer.
 export async function sifreyiDegistir(yeniSifre) {
   const liste = await hepsiniGetir()
+  // Kanal listesi de bu cihaza alınır, yoksa yeni anahtarla yayındaki kanallar.json açılmaz
+  const kanallar = await import('./kanallar')
+  const kanalAyarlari = await kanallar.ayarlariGetir()
   const { sifreDegistir } = await import('./kilit')
   await sifreDegistir(yeniSifre)
   kaydet(liste)
+  if (kanalAyarlari.apiAnahtari || kanalAyarlari.kanallar.length) kanallar.yereleYaz(kanalAyarlari)
 }
 
 // Kilit ekranı için: bu cihazdaki anahtar geçerli mi?
